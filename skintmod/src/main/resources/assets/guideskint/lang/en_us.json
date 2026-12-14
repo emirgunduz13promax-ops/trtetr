@@ -1,0 +1,16 @@
+{
+  "block.guideskint.guide_skint": "Guiding Skint",
+  "itemGroup.guideskint": "Guiding Skint",
+  "entity.guideskint.seat": "Seat",
+  "key.guideskint.sit": "Sit on skint",
+  "key.guideskint.open": "Use skint (list)",
+  "key.categories.guideskint": "Guiding Skint",
+  "message.guideskint.not_near": "Get closer to a skint (within 2 blocks)",
+  "message.guideskint.sit": "Press %s to sit",
+  "message.guideskint.use": "Press %s to use",
+  "message.guideskint.stand": "Press %s to stand up",
+  "gui.guideskint.name_title": "Name your guiding skint",
+  "gui.guideskint.done": "Done",
+  "gui.guideskint.list_title": "Guiding Skints",
+  "gui.guideskint.here": "you are here"
+}
