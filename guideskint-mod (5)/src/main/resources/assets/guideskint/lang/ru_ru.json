@@ -1,0 +1,16 @@
+{
+  "block.guideskint.guide_skint": "Путеводный скинт",
+  "itemGroup.guideskint": "Путеводный скинт",
+  "entity.guideskint.seat": "Сиденье",
+  "key.guideskint.sit": "Сесть на скинт",
+  "key.guideskint.open": "Использовать скинт (список)",
+  "key.categories.guideskint": "Путеводный скинт",
+  "message.guideskint.not_near": "Подойди к скинту ближе (до 2 блоков)",
+  "message.guideskint.sit": "Нажмите на %s, чтобы сесть",
+  "message.guideskint.use": "Нажмите на %s, чтобы использовать",
+  "message.guideskint.stand": "Нажмите на %s, чтобы встать",
+  "gui.guideskint.name_title": "Назови путеводный скинт",
+  "gui.guideskint.done": "Готово",
+  "gui.guideskint.list_title": "Путеводные скинты",
+  "gui.guideskint.here": "ты здесь"
+}
