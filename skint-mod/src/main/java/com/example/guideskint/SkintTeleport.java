@@ -12,7 +12,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.network.PacketDistributor;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,37 +27,61 @@ public final class SkintTeleport {
 
     private SkintTeleport() {}
 
-    public static void tryTeleport(ServerPlayer player) {
-        MinecraftServer server = player.server;
-        SkintData data = SkintData.get(server);
-        data.prune(server);
-        List<SkintData.Entry> list = data.list(player.getUUID());
-
-        if (list.size() < 2) {
-            player.displayClientMessage(Component.translatable("message.guideskint.need_two"), true);
-            return;
-        }
-
+    /** Индекс ближайшего скинта в радиусе RADIUS по всем сторонам, или -1. */
+    public static int nearestIndex(ServerPlayer player, List<SkintData.Entry> all) {
         String dim = player.level().dimension().location().toString();
         BlockPos pp = player.blockPosition();
-        int nearIdx = -1;
-        double best = Double.MAX_VALUE;
-        for (int i = 0; i < list.size(); i++) {
-            SkintData.Entry e = list.get(i);
+        int best = -1;
+        double bestDist = Double.MAX_VALUE;
+        for (int i = 0; i < all.size(); i++) {
+            SkintData.Entry e = all.get(i);
             if (!e.dim().equals(dim)) continue;
             int dx = Math.abs(pp.getX() - e.pos().getX());
             int dy = Math.abs(pp.getY() - e.pos().getY());
             int dz = Math.abs(pp.getZ() - e.pos().getZ());
             if (dx <= RADIUS && dy <= RADIUS && dz <= RADIUS) {
-                double dist = pp.distSqr(e.pos());
-                if (dist < best) {
-                    best = dist;
-                    nearIdx = i;
+                double d = pp.distSqr(e.pos());
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = i;
                 }
             }
         }
-        if (nearIdx < 0) {
+        return best;
+    }
+
+    /** Отправляет клиенту список всех скинтов, чтобы он открыл окно выбора. */
+    public static void sendList(ServerPlayer player) {
+        MinecraftServer server = player.server;
+        SkintData data = SkintData.get(server);
+        data.prune(server);
+        List<SkintData.Entry> all = data.all();
+        int current = nearestIndex(player, all);
+        if (current < 0) {
             player.displayClientMessage(Component.translatable("message.guideskint.not_near"), true);
+            return;
+        }
+        List<NetworkHandler.Info> infos = new ArrayList<>();
+        for (SkintData.Entry e : all) {
+            infos.add(new NetworkHandler.Info(e.name(), e.dim(), e.pos()));
+        }
+        NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new NetworkHandler.OpenListPacket(infos, current));
+    }
+
+    public static void teleportTo(ServerPlayer player, String targetDim, BlockPos targetPos) {
+        MinecraftServer server = player.server;
+        SkintData data = SkintData.get(server);
+        data.prune(server);
+        List<SkintData.Entry> all = data.all();
+
+        int current = nearestIndex(player, all);
+        if (current < 0) {
+            player.displayClientMessage(Component.translatable("message.guideskint.not_near"), true);
+            return;
+        }
+        int target = data.indexOf(targetDim, targetPos);
+        if (target < 0 || target == current) {
             return;
         }
 
@@ -65,10 +91,9 @@ public final class SkintTeleport {
             return;
         }
 
-        SkintData.Entry other = list.get(nearIdx == 0 ? 1 : 0);
-        ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(other.dim()));
-        ServerLevel target = server.getLevel(key);
-        if (target == null) {
+        ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(targetDim));
+        ServerLevel level = server.getLevel(key);
+        if (level == null) {
             return;
         }
 
@@ -79,13 +104,13 @@ public final class SkintTeleport {
         from.sendParticles(ParticleTypes.PORTAL, player.getX(), player.getY() + 1, player.getZ(),
                 30, 0.3, 0.5, 0.3, 0.1);
 
-        double x = other.pos().getX() + 0.5;
-        double y = other.pos().getY() + 1.0;
-        double z = other.pos().getZ() + 0.5;
-        player.teleportTo(target, x, y, z, player.getYRot(), player.getXRot());
+        double x = targetPos.getX() + 0.5;
+        double y = targetPos.getY() + 1.0;
+        double z = targetPos.getZ() + 0.5;
+        player.teleportTo(level, x, y, z, player.getYRot(), player.getXRot());
         player.fallDistance = 0;
 
-        target.playSound(null, x, y, z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
-        target.sendParticles(ParticleTypes.PORTAL, x, y + 1, z, 30, 0.3, 0.5, 0.3, 0.1);
+        level.playSound(null, x, y, z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+        level.sendParticles(ParticleTypes.PORTAL, x, y + 1, z, 30, 0.3, 0.5, 0.3, 0.1);
     }
 }

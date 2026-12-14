@@ -1,9 +1,12 @@
 {
   "block.guideskint.guide_skint": "Путеводный скинт",
   "itemGroup.guideskint": "Путеводный скинт",
-  "key.guideskint.teleport": "Телепорт к другому скинту",
+  "key.guideskint.open": "Открыть список скинтов",
   "key.categories.guideskint": "Путеводный скинт",
-  "message.guideskint.limit": "Можно поставить только 2 путеводных скинта",
-  "message.guideskint.need_two": "Сначала поставь два путеводных скинта",
-  "message.guideskint.not_near": "Подойди к своему скинту ближе (до 2 блоков)"
+  "message.guideskint.not_near": "Подойди к скинту ближе (до 2 блоков)",
+  "message.guideskint.press": "Нажать на %s",
+  "gui.guideskint.name_title": "Назови путеводный скинт",
+  "gui.guideskint.done": "Готово",
+  "gui.guideskint.list_title": "Путеводные скинты",
+  "gui.guideskint.here": "ты здесь"
 }

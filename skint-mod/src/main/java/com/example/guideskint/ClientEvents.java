@@ -4,8 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
@@ -16,20 +18,37 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientEvents {
     private ClientEvents() {}
 
-    public static final KeyMapping TELEPORT_KEY = new KeyMapping(
-            "key.guideskint.teleport", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, "key.categories.guideskint");
+    /** По умолчанию E (совпадает с инвентарём, но рядом со скинтом открывается список скинтов). */
+    public static final KeyMapping OPEN_KEY = new KeyMapping(
+            "key.guideskint.open", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_E, "key.categories.guideskint");
+
+    private static boolean nearby = false;
 
     @Mod.EventBusSubscriber(modid = GuideSkintMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
         @SubscribeEvent
         public static void onKeys(RegisterKeyMappingsEvent event) {
-            event.register(TELEPORT_KEY);
+            event.register(OPEN_KEY);
         }
 
         @SubscribeEvent
         public static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(GuideSkintMod.GUIDE_SKINT_BE.get(), ctx -> new SkintBlockEntityRenderer());
+        }
+
+        @SubscribeEvent
+        public static void onOverlays(RegisterGuiOverlaysEvent event) {
+            event.registerAboveAll("press_prompt", (gui, g, partialTick, w, h) -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (!nearby || mc.screen != null || mc.options.hideGui) return;
+                Component text = Component.translatable("message.guideskint.press", OPEN_KEY.getTranslatedKeyMessage());
+                int tw = mc.font.width(text);
+                int x = w - tw - 12;
+                int y = h - 40;
+                g.fill(x - 4, y - 3, x + tw + 4, y + mc.font.lineHeight + 3, 0x90000000);
+                g.drawString(mc.font, text, x, y, 0xFFFFFF, true);
+            });
         }
     }
 
@@ -37,18 +56,20 @@ public final class ClientEvents {
     public static final class ForgeBus {
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
-            // START: раньше, чем ванильная обработка клавиш (F по умолчанию меняет руки)
+            // START: раньше ванильной обработки клавиш (E открывает инвентарь)
             if (event.phase != TickEvent.Phase.START) return;
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.level == null || mc.screen != null) {
-                while (TELEPORT_KEY.consumeClick()) { }
+            if (mc.player == null || mc.level == null) {
+                nearby = false;
+                while (OPEN_KEY.consumeClick()) { }
                 return;
             }
-            while (TELEPORT_KEY.consumeClick()) {
-                if (isNearSkint(mc)) {
-                    // не даём F одновременно поменять предметы в руках
-                    while (mc.options.keySwapOffhand.consumeClick()) { }
-                    NetworkHandler.CHANNEL.sendToServer(new NetworkHandler.TeleportPacket());
+            nearby = mc.screen == null && isNearSkint(mc);
+            while (OPEN_KEY.consumeClick()) {
+                if (nearby) {
+                    // не даём E одновременно открыть инвентарь
+                    while (mc.options.keyInventory.consumeClick()) { }
+                    NetworkHandler.CHANNEL.sendToServer(new NetworkHandler.RequestListPacket());
                 }
             }
         }

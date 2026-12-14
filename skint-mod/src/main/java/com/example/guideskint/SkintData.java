@@ -14,92 +14,87 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
-/** Хранит, кто где поставил путеводные скинты (по два на игрока). */
+/** Список всех путеводных скинтов в мире (без ограничения количества). */
 public class SkintData extends SavedData {
-    public record Entry(String dim, BlockPos pos) {}
+    public record Entry(UUID owner, String name, String dim, BlockPos pos) {}
 
-    private final Map<UUID, List<Entry>> byOwner = new HashMap<>();
+    private final List<Entry> entries = new ArrayList<>();
 
     public static SkintData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(SkintData::load, SkintData::new, GuideSkintMod.MODID);
+        return server.overworld().getDataStorage().computeIfAbsent(SkintData::load, SkintData::new, GuideSkintMod.MODID + "_v2");
     }
 
-    public void add(UUID owner, String dim, BlockPos pos) {
-        byOwner.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Entry(dim, pos.immutable()));
+    public void add(UUID owner, String name, String dim, BlockPos pos) {
+        entries.add(new Entry(owner, name, dim, pos.immutable()));
         setDirty();
     }
 
     public void remove(String dim, BlockPos pos) {
-        boolean changed = false;
-        for (List<Entry> list : byOwner.values()) {
-            changed |= list.removeIf(e -> e.dim().equals(dim) && e.pos().equals(pos));
-        }
-        if (changed) {
+        if (entries.removeIf(e -> e.dim().equals(dim) && e.pos().equals(pos))) {
             setDirty();
         }
     }
 
-    public List<Entry> list(UUID owner) {
-        return new ArrayList<>(byOwner.getOrDefault(owner, List.of()));
+    public int indexOf(String dim, BlockPos pos) {
+        for (int i = 0; i < entries.size(); i++) {
+            Entry e = entries.get(i);
+            if (e.dim().equals(dim) && e.pos().equals(pos)) return i;
+        }
+        return -1;
     }
 
-    public int count(UUID owner) {
-        return byOwner.getOrDefault(owner, List.of()).size();
+    public void rename(int index, String name) {
+        Entry e = entries.get(index);
+        entries.set(index, new Entry(e.owner(), name, e.dim(), e.pos()));
+        setDirty();
+    }
+
+    public List<Entry> all() {
+        return new ArrayList<>(entries);
+    }
+
+    public int countByOwner(UUID owner) {
+        int c = 0;
+        for (Entry e : entries) if (e.owner().equals(owner)) c++;
+        return c;
     }
 
     /** Убирает записи о блоках, которых уже нет (только в загруженных чанках). */
     public void prune(MinecraftServer server) {
-        boolean changed = false;
-        for (List<Entry> list : byOwner.values()) {
-            changed |= list.removeIf(e -> {
-                ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(e.dim()));
-                ServerLevel level = server.getLevel(key);
-                return level != null && level.isLoaded(e.pos())
-                        && !level.getBlockState(e.pos()).is(GuideSkintMod.GUIDE_SKINT.get());
-            });
-        }
-        if (changed) {
-            setDirty();
-        }
+        boolean changed = entries.removeIf(e -> {
+            ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(e.dim()));
+            ServerLevel level = server.getLevel(key);
+            return level != null && level.isLoaded(e.pos())
+                    && !level.getBlockState(e.pos()).is(GuideSkintMod.GUIDE_SKINT.get());
+        });
+        if (changed) setDirty();
     }
 
     @Override
     public CompoundTag save(CompoundTag tag) {
-        ListTag owners = new ListTag();
-        byOwner.forEach((uuid, list) -> {
-            CompoundTag o = new CompoundTag();
-            o.putUUID("owner", uuid);
-            ListTag entries = new ListTag();
-            for (Entry e : list) {
-                CompoundTag t = new CompoundTag();
-                t.putString("dim", e.dim());
-                t.put("pos", NbtUtils.writeBlockPos(e.pos()));
-                entries.add(t);
-            }
-            o.put("entries", entries);
-            owners.add(o);
-        });
-        tag.put("owners", owners);
+        ListTag list = new ListTag();
+        for (Entry e : entries) {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("owner", e.owner());
+            t.putString("name", e.name());
+            t.putString("dim", e.dim());
+            t.put("pos", NbtUtils.writeBlockPos(e.pos()));
+            list.add(t);
+        }
+        tag.put("entries", list);
         return tag;
     }
 
     public static SkintData load(CompoundTag tag) {
         SkintData data = new SkintData();
-        ListTag owners = tag.getList("owners", Tag.TAG_COMPOUND);
-        for (int i = 0; i < owners.size(); i++) {
-            CompoundTag o = owners.getCompound(i);
-            List<Entry> list = new ArrayList<>();
-            ListTag entries = o.getList("entries", Tag.TAG_COMPOUND);
-            for (int j = 0; j < entries.size(); j++) {
-                CompoundTag t = entries.getCompound(j);
-                list.add(new Entry(t.getString("dim"), NbtUtils.readBlockPos(t.getCompound("pos"))));
-            }
-            data.byOwner.put(o.getUUID("owner"), list);
+        ListTag list = tag.getList("entries", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag t = list.getCompound(i);
+            data.entries.add(new Entry(t.getUUID("owner"), t.getString("name"), t.getString("dim"),
+                    NbtUtils.readBlockPos(t.getCompound("pos"))));
         }
         return data;
     }
