@@ -1,0 +1,9 @@
+{
+  "block.guideskint.guide_skint": "Guiding Skint",
+  "itemGroup.guideskint": "Guiding Skint",
+  "key.guideskint.teleport": "Teleport to the other Skint",
+  "key.categories.guideskint": "Guiding Skint",
+  "message.guideskint.limit": "You can only place 2 guiding skints",
+  "message.guideskint.need_two": "Place two guiding skints first",
+  "message.guideskint.not_near": "Get closer to your skint (within 2 blocks)"
+}

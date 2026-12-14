@@ -1,0 +1,9 @@
+{
+  "block.guideskint.guide_skint": "Путеводный скинт",
+  "itemGroup.guideskint": "Путеводный скинт",
+  "key.guideskint.teleport": "Телепорт к другому скинту",
+  "key.categories.guideskint": "Путеводный скинт",
+  "message.guideskint.limit": "Можно поставить только 2 путеводных скинта",
+  "message.guideskint.need_two": "Сначала поставь два путеводных скинта",
+  "message.guideskint.not_near": "Подойди к своему скинту ближе (до 2 блоков)"
+}
