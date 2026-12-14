@@ -1,0 +1,23 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="guideskint"
+version="1.1.0"
+displayName="Путеводный скинт"
+description='''Ставь путеводные скинты, садись на них (B) и телепортируйся между ними через список (E).'''
+
+[[dependencies.guideskint]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.guideskint]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"
