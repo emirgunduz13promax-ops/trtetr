@@ -1,0 +1,16 @@
+{
+  "block.guideskint.guide_skint": "Путеводный скинт",
+  "itemGroup.guideskint": "Путеводный скинт",
+  "key.guideskint.teleport": "Телепорт к скинту",
+  "key.categories.guideskint": "Путеводный скинт",
+  "message.guideskint.not_near": "Подойди к своему скинту ближе (до 2 блоков)",
+  "message.guideskint.no_skints": "У тебя ещё нет путеводных скинтов",
+  "message.guideskint.not_yours": "Этот скинт тебе не принадлежит",
+  "message.guideskint.press_e": "Нажать на Е",
+  "gui.guideskint.name_title": "Назови путеводный скинт",
+  "gui.guideskint.name_hint": "Имя",
+  "gui.guideskint.confirm": "Готово",
+  "gui.guideskint.select_title": "Куда телепортироваться?",
+  "gui.guideskint.cancel": "Отмена",
+  "gui.guideskint.no_targets": "Нет других скинтов для телепорта"
+}

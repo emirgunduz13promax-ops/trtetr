@@ -1,0 +1,16 @@
+{
+  "block.guideskint.guide_skint": "Guiding Skint",
+  "itemGroup.guideskint": "Guiding Skint",
+  "key.guideskint.teleport": "Teleport to Skint",
+  "key.categories.guideskint": "Guiding Skint",
+  "message.guideskint.not_near": "Get closer to your skint (within 2 blocks)",
+  "message.guideskint.no_skints": "You have no guiding skints yet",
+  "message.guideskint.not_yours": "This skint does not belong to you",
+  "message.guideskint.press_e": "Press E",
+  "gui.guideskint.name_title": "Name your guiding skint",
+  "gui.guideskint.name_hint": "Name",
+  "gui.guideskint.confirm": "Done",
+  "gui.guideskint.select_title": "Where to teleport?",
+  "gui.guideskint.cancel": "Cancel",
+  "gui.guideskint.no_targets": "No other skints to teleport to"
+}
